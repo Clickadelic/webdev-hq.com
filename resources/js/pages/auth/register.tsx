@@ -10,7 +10,14 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
 
-export default function Register() {
+type Honeypot = {
+    enabled: boolean;
+    nameFieldName: string;
+    validFromFieldName: string;
+    encryptedValidFrom: string;
+};
+
+export default function Register({ honeypot }: { honeypot: Honeypot }) {
     return (
         <AuthLayout
             title="Create an account"
@@ -25,6 +32,24 @@ export default function Register() {
             >
                 {({ processing, errors }) => (
                     <>
+                        {honeypot.enabled && (
+                            <div style={{ display: 'none' }} aria-hidden="true">
+                                <input
+                                    type="text"
+                                    name={honeypot.nameFieldName}
+                                    defaultValue=""
+                                    tabIndex={-1}
+                                    autoComplete="off"
+                                />
+                                <input
+                                    type="text"
+                                    name={honeypot.validFromFieldName}
+                                    value={honeypot.encryptedValidFrom}
+                                    readOnly
+                                    tabIndex={-1}
+                                />
+                            </div>
+                        )}
                         <div className="grid gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>
