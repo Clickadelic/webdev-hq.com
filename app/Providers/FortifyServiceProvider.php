@@ -14,6 +14,7 @@ use Inertia\Inertia;
 use Laravel\Fortify\Contracts\EmailVerificationNotificationSentResponse as EmailVerificationNotificationSentResponseContract;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
+use Spatie\Honeypot\Honeypot;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -71,7 +72,9 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn () => Inertia::render('auth/register'));
+        Fortify::registerView(fn () => Inertia::render('auth/register', [
+            'honeypot' => app(Honeypot::class),
+        ]));
 
         Fortify::twoFactorChallengeView(fn () => Inertia::render('auth/two-factor-challenge'));
 
