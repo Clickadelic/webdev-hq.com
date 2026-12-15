@@ -37,7 +37,7 @@ export default function AuthSimpleLayout({ children, title, description, showGra
     return (
         <div className="relative isolate flex min-h-svh flex-col items-center justify-center bg-neutral-200 p-6 md:p-10 dark:bg-neutral-900">
             {showGradient && <FloatingGradient isInteractive={interactive} />}
-            <div className="dark:bg-neutral w-full max-w-84 rounded-xl bg-white/30 p-1 shadow-lg md:max-w-96">
+            <div className="dark:bg-neutral w-full max-w-84 rounded-xl bg-white/30 p-1 shadow-lg md:max-w-96 backdrop-blur">
                 <div className="flex flex-col gap-8 rounded-md bg-white p-8 dark:bg-neutral-900">
                     <div className="flex flex-col items-center gap-4">
                         <div className="mb-1 flex items-center justify-center">
