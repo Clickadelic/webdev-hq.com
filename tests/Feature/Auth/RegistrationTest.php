@@ -3,11 +3,30 @@
 use App\Models\User;
 use App\Notifications\VerifyEmailNotification;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 use Spatie\Honeypot\EncryptedTime;
 use Spatie\Honeypot\Events\SpamDetectedEvent;
 use Spatie\Honeypot\Honeypot;
+
+beforeEach(function () {
+    config([
+        'services.turnstile.secret' => 'test-turnstile-secret',
+        'services.turnstile.hostnames' => ['localhost'],
+    ]);
+});
+
+function fakeSuccessfulSignupTurnstile(): void
+{
+    Http::fake([
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+            'success' => true,
+            'action' => 'signup',
+            'hostname' => 'localhost',
+        ]),
+    ]);
+}
 
 function validRegistrationHoneypot(): array
 {
@@ -16,6 +35,7 @@ function validRegistrationHoneypot(): array
     return [
         $honeypot['nameFieldName'] => '',
         $honeypot['validFromFieldName'] => EncryptedTime::create(now()->subSeconds(2)),
+        'cf-turnstile-response' => 'test-turnstile-token',
     ];
 }
 
@@ -24,6 +44,7 @@ test('registration screen can be rendered', function () {
 });
 
 test('new users can register', function () {
+    fakeSuccessfulSignupTurnstile();
     Notification::fake();
 
     $this->post(route('register.store'), [
@@ -38,6 +59,7 @@ test('new users can register', function () {
 });
 
 test('verification email is sent after registration', function () {
+    fakeSuccessfulSignupTurnstile();
     Notification::fake();
 
     $this->post(route('register.store'), [
@@ -54,6 +76,7 @@ test('verification email is sent after registration', function () {
 });
 
 test('newly registered user has unverified email', function () {
+    fakeSuccessfulSignupTurnstile();
     Notification::fake();
 
     $this->post(route('register.store'), [
@@ -79,6 +102,7 @@ test('unverified user is redirected to verification notice when accessing dashbo
 });
 
 test('registration requires valid email', function () {
+    fakeSuccessfulSignupTurnstile();
     Notification::fake();
 
     $this->post(route('register.store'), [
@@ -94,6 +118,7 @@ test('registration requires valid email', function () {
 });
 
 test('registration requires matching passwords', function () {
+    fakeSuccessfulSignupTurnstile();
     Notification::fake();
 
     $this->post(route('register.store'), [
@@ -109,6 +134,7 @@ test('registration requires matching passwords', function () {
 });
 
 test('registration requires unique email', function () {
+    fakeSuccessfulSignupTurnstile();
     Notification::fake();
 
     User::factory()->create(['email' => 'existing@example.com']);
@@ -126,6 +152,7 @@ test('registration requires unique email', function () {
 });
 
 test('registration accepts the honeypot fields provided by the registration page', function () {
+    fakeSuccessfulSignupTurnstile();
     Notification::fake();
     config(['honeypot.enabled' => true]);
 
@@ -143,6 +170,7 @@ test('registration accepts the honeypot fields provided by the registration page
     $this->post(route('register.store'), [
         $honeypot['nameFieldName'] => '',
         $honeypot['validFromFieldName'] => $honeypot['encryptedValidFrom'],
+        'cf-turnstile-response' => 'test-turnstile-token',
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
@@ -187,10 +215,12 @@ test('registration rejects spam honeypot submissions', function (string $submiss
 })->with(['missing', 'filled', 'too fast', 'invalid timestamp']);
 
 test('registration works without honeypot fields when protection is disabled', function () {
+    fakeSuccessfulSignupTurnstile();
     Notification::fake();
     config(['honeypot.enabled' => false]);
 
     $this->post(route('register.store'), [
+        'cf-turnstile-response' => 'test-turnstile-token',
         'name' => 'Test User',
         'email' => 'test@example.com',
         'password' => 'password',
@@ -198,4 +228,25 @@ test('registration works without honeypot fields when protection is disabled', f
     ])->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticated();
+});
+
+test('registration requires a successful turnstile response with the signup action and allowed hostname', function () {
+    Http::fake([
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'other.example',
+        ]),
+    ]);
+
+    $this->post(route('register.store'), [
+        ...validRegistrationHoneypot(),
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+    ])->assertSessionHasErrors('turnstile');
+
+    $this->assertGuest();
+    $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
 });

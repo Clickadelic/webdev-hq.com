@@ -1,5 +1,10 @@
 <?php
 
+$configuredTurnstileHostnames = trim((string) env('TURNSTILE_HOSTNAMES', ''));
+$turnstileHostnames = $configuredTurnstileHostnames !== ''
+	? $configuredTurnstileHostnames
+	: (env('APP_ENV') === 'production' ? 'webdev-hq.com' : 'localhost,127.0.0.1');
+
 return [
 
 	/*
@@ -13,6 +18,19 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+
+	'turnstile' => [
+		'site_key' => env('TURNSTILE_SITE_KEY', '0x4AAAAAAGzK_cEEbE_gi3rh'),
+		'secret' => env('TURNSTILE_SECRET'),
+		'hostnames' => array_values(
+			array_filter(
+				array_map(
+					static fn (string $hostname): string => strtolower(trim($hostname)),
+					explode(',', $turnstileHostnames)
+				)
+			)
+		),
+	],
 
 	'postmark' => [
 		'key' => env('POSTMARK_API_KEY'),

@@ -12,7 +12,7 @@ export default function PostsIndex({ posts, canRegister = true }: { posts: Pagin
                 <div className="pb-8">
                     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                         {posts.data.map((post) => (
-                            <div className="rounded-xl bg-white/30 p-1 dark:bg-neutral-800/30">
+                            <div className="rounded-xl bg-white/30 p-1 dark:bg-neutral-800/30 backdrop-blur">
                                 <article key={post.id} className="flex min-h-72 flex-col overflow-hidden rounded-lg bg-white transition-all dark:bg-neutral-900">
                                     {post.featured_image ? (
                                         <img src={post.featured_image} alt="" className="h-44 w-full object-cover" />
