@@ -4,6 +4,7 @@ import { Form, Head } from '@inertiajs/react';
 
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
+import TurnstileWidget from '@/components/turnstile-widget';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,7 +18,7 @@ type Honeypot = {
     encryptedValidFrom: string;
 };
 
-export default function Register({ honeypot }: { honeypot: Honeypot }) {
+export default function Register({ honeypot, turnstileSiteKey }: { honeypot: Honeypot; turnstileSiteKey: string | null }) {
     return (
         <AuthLayout
             title="Create an account"
@@ -115,11 +116,19 @@ export default function Register({ honeypot }: { honeypot: Honeypot }) {
                                 />
                             </div>
 
+                            <TurnstileWidget
+                                sitekey={turnstileSiteKey}
+                                action="signup"
+                                processing={processing}
+                            />
+                            <InputError message={errors.turnstile} />
+
                             <Button
                                 type="submit"
                                 className="mt-2 w-full"
                                 tabIndex={5}
                                 data-test="register-user-button"
+                                disabled={!turnstileSiteKey}
                             >
                                 {processing && <Spinner />}
                                 Create account
