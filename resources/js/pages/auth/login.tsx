@@ -1,5 +1,6 @@
 import InputError from '@/components/input-error';
 import TextLink from '@/components/text-link';
+import TurnstileWidget from '@/components/turnstile-widget';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -15,13 +16,18 @@ import { Form, Head } from '@inertiajs/react';
 import { Eye, EyeOff } from 'lucide-react';
 import type { AuthLoginPageProps } from '@/layouts/auth-layout';
 
+type LoginProps = AuthLoginPageProps & {
+    turnstileSiteKey: string | null;
+};
+
 export default function Login({
     status,
     canResetPassword,
     canRegister,
     showGradient,
     interactive,
-}: AuthLoginPageProps) {
+    turnstileSiteKey,
+}: LoginProps) {
     const [showPassword, setShowPassword] = useState<boolean>(false);
     return (
         <AuthLayout title="Login" description="Welcome back" showGradient={showGradient} interactive={interactive}>
@@ -96,11 +102,18 @@ export default function Login({
                                 <Label htmlFor="remember">Remember me</Label>
                             </div>
 
+                            <TurnstileWidget
+                                sitekey={turnstileSiteKey}
+                                action="login"
+                                processing={processing}
+                            />
+                            <InputError message={errors.turnstile} />
+
                             <Button
                                 type="submit"
                                 className="mt-4 w-full"
                                 tabIndex={4}
-                                disabled={processing}
+                                disabled={processing || !turnstileSiteKey}
                                 data-test="login-button"
                             >
                                 {processing && <Spinner />}
