@@ -83,7 +83,11 @@ export interface AdminUser {
     email: string;
     email_verified_at: string | null;
     teams_count: number;
+    owned_teams_count: number;
+    posts_count: number;
     is_platform_admin: boolean;
+    is_current_user: boolean;
+    can_delete: boolean;
 }
 
 export interface AdminTeam {

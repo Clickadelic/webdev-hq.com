@@ -66,9 +66,11 @@ test('only users with a platform admin role can access admin routes', function (
         ->assertInertia(fn (Assert $page) => $page->component('dashboard/admin/index'));
 
     $this->actingAs($admin)
-        ->get(route('admin.users'))
+        ->get(route('admin.users.index'))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('dashboard/admin/users'));
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('dashboard/admin/users/index')
+            ->has('users', 3));
 });
 
 test('guests are redirected from admin routes', function () {
