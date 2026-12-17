@@ -46,4 +46,13 @@ class PageController extends Controller
 	{
 		return Inertia::render('chrome-extensions/index');
 	}
+
+	public function newTabExtension()
+	{
+		return Inertia::render('chrome-extensions/new-tab-extension/index');
+	}
+	public function debuggerExtension()
+	{
+		return Inertia::render('chrome-extensions/debugger-extension/index');
+	}
 }
