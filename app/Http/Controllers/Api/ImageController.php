@@ -14,6 +14,15 @@ use Unsplash\Exception as UnsplashException;
 
 class ImageController extends Controller
 {
+	public function collections(): JsonResponse
+	{
+		$collections = collect(config('services.unsplash.additional_collections', []))
+			->map(fn (string $id, string $key): array => ['key' => $key, 'id' => $id])
+			->values();
+
+		return response()->json(['data' => $collections]);
+	}
+
 	public function index(FetchUnsplashImageRequest $request, UnsplashImageService $unsplashImageService): JsonResponse
 	{
 		$validated = $request->validated();

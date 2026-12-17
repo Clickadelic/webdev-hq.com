@@ -16,6 +16,7 @@ Route::prefix('v1')->group(function () {
 		Route::get('/', [ImageController::class, 'index']);
 		Route::get('/seasonal', [ImageController::class, 'seasonal']);
 		Route::get('/general', [ImageController::class, 'general']);
+		Route::get('/collections', [ImageController::class, 'collections']);
 	});
 
 	// Hyperlinks search (public - no auth required) - MUST be before apiResource to avoid conflicts with {hyperlink} catch-all

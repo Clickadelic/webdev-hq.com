@@ -5,6 +5,33 @@ use App\Services\Unsplash\UnsplashImageService;
 use Tests\TestCase;
 
 describe('Unsplash Image Service API Endpoints', function () {
+	it('discovers additional collection environment variables when building configuration', function () {
+		$_ENV['UNSPLASH_COLLECTION_TEST_NEW'] = 'test-id';
+		$_ENV['UNSPLASH_COLLECTION_TEST_EMPTY'] = '';
+
+		try {
+			$services = require base_path('config/services.php');
+			expect($services['unsplash']['additional_collections'])
+				->toHaveKey('test_new', 'test-id')
+				->not->toHaveKey('test_empty')
+				->not->toHaveKey('ids')
+				->not->toHaveKey('winter_id');
+		} finally {
+			unset($_ENV['UNSPLASH_COLLECTION_TEST_NEW'], $_ENV['UNSPLASH_COLLECTION_TEST_EMPTY']);
+		}
+	});
+
+	it('lists configured additional collections without exposing other configuration', function () {
+		config(['services.unsplash.additional_collections' => ['cars' => 'cars-123', 'new_collection' => 'abc_123']]);
+
+		$this->getJson('/api/v1/unsplash/image/collections')
+			->assertSuccessful()
+			->assertExactJson(['data' => [
+				['key' => 'cars', 'id' => 'cars-123'],
+				['key' => 'new_collection', 'id' => 'abc_123'],
+			]]);
+	});
+
 	describe('GET /api/unsplash/image', function () {
 		it('returns images from the requested collection', function () {
 			/** @var TestCase $this */
