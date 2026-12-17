@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
@@ -24,6 +25,18 @@ test('two factor challenge can be rendered', function () {
         'confirmPassword' => true,
     ]);
 
+    config([
+        'services.turnstile.secret' => 'test-turnstile-secret',
+        'services.turnstile.hostnames' => ['localhost'],
+    ]);
+    Http::fake([
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+            'success' => true,
+            'action' => 'login',
+            'hostname' => 'localhost',
+        ]),
+    ]);
+
     $user = User::factory()->create();
 
     $user->forceFill([
@@ -35,7 +48,8 @@ test('two factor challenge can be rendered', function () {
     $this->post(route('login'), [
         'email' => $user->email,
         'password' => 'password',
-    ]);
+        'cf-turnstile-response' => 'test-turnstile-token',
+    ])->assertRedirect(route('two-factor.login'));
 
     $this->get(route('two-factor.login'))
         ->assertOk()
