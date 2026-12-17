@@ -188,15 +188,23 @@ jobs:
           
           echo "→ Clearing configuration cache..."
           php artisan config:clear 2>&1
+
+          echo "→ Checking application key..."
+          php -r '
+          require "vendor/autoload.php";
+          $app = require "bootstrap/app.php";
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          if (! is_string(config("app.key")) || trim(config("app.key")) === "") {
+              fwrite(STDERR, "ERROR: APP_KEY is not configured.\n");
+              exit(1);
+          }
+          '
           
           echo "→ Clearing view cache..."
           php artisan view:clear || true
           
           echo "→ Generating Wayfinder types (this requires more memory)..."
           php -d memory_limit=512M artisan wayfinder:generate --fresh 2>&1 || { echo "ERROR: Wayfinder generation failed"; exit 1; }
-          
-          echo "→ Generating app key..."
-          php artisan key:generate --force || true
           
           echo "→ Running migrations..."
           php artisan migrate --force 2>&1 || { echo "WARNING: Migrations may have failed or already been run"; }
