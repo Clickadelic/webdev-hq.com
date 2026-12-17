@@ -5,6 +5,25 @@ $turnstileHostnames = $configuredTurnstileHostnames !== ''
 	? $configuredTurnstileHostnames
 	: (env('APP_ENV') === 'production' ? 'webdev-hq.com' : 'localhost,127.0.0.1');
 
+$unsplashCollections = [];
+foreach (array_keys(array_merge(getenv(), $_SERVER, $_ENV)) as $key) {
+	if (! str_starts_with($key, 'UNSPLASH_COLLECTION_') || in_array($key, [
+		'UNSPLASH_COLLECTION_IDS',
+		'UNSPLASH_COLLECTION_SPRING_ID',
+		'UNSPLASH_COLLECTION_SUMMER_ID',
+		'UNSPLASH_COLLECTION_AUTUMN_ID',
+		'UNSPLASH_COLLECTION_WINTER_ID',
+	], true)) {
+		continue;
+	}
+
+	$id = env($key);
+	if (is_string($id) && trim($id) !== '') {
+		$unsplashCollections[strtolower(substr($key, strlen('UNSPLASH_COLLECTION_')))] = trim($id);
+	}
+}
+ksort($unsplashCollections);
+
 return [
 
 	/*
@@ -67,6 +86,7 @@ return [
 				array_map('trim', explode(',', (string) env('UNSPLASH_COLLECTION_IDS', '')))
 			)
 		),
+		'additional_collections' => $unsplashCollections,
 		'collections' => [
 			'spring' => env('UNSPLASH_COLLECTION_SPRING_ID'),
 			'summer' => env('UNSPLASH_COLLECTION_SUMMER_ID'),
