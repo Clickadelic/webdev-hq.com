@@ -46,6 +46,7 @@ class FetchGeneralUnsplashImageRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'fresh' => ['sometimes', 'boolean'],
             'collection_id' => ['sometimes', 'string'],
             'collections' => ['sometimes'],
             'collection_ids' => ['sometimes', 'array'],

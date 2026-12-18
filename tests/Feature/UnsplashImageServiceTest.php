@@ -5,6 +5,31 @@ use App\Services\Unsplash\UnsplashImageService;
 use Tests\TestCase;
 
 describe('Unsplash Image Service API Endpoints', function () {
+	it('uses the requested caching mode for random images', function (string $url, string $method, array $arguments, bool $cached) {
+		config(['services.unsplash.collections.spring' => null]);
+		$service = Mockery::mock(UnsplashImageService::class);
+		$service->shouldReceive($method)->once()->with(...$arguments)->andReturn(['id' => 'photo-1']);
+		$this->app->instance(UnsplashImageService::class, $service);
+
+		$this->getJson($url)->assertSuccessful()
+			->assertJsonPath('data.id', 'photo-1')
+			->assertJsonPath('meta.cached', $cached);
+	})->with([
+		'seasonal cached' => ['/api/v1/unsplash/image/seasonal?season=spring&collections=abc', 'getRandomPhotoFromCollections', [['abc'], [], 'unsplash:seasonal:spring:' . md5('abc'), 86400], true],
+		'seasonal fresh' => ['/api/v1/unsplash/image/seasonal?season=spring&collections=abc&fresh=1', 'getRandomPhotoFromCollections', [['abc'], [], null, 0], false],
+		'seasonal fallback cached' => ['/api/v1/unsplash/image/seasonal?season=spring', 'getRandomPhoto', [['query' => 'spring'], 'unsplash:seasonal:spring:random', 86400], true],
+		'seasonal fallback fresh' => ['/api/v1/unsplash/image/seasonal?season=spring&fresh=1', 'getRandomPhoto', [['query' => 'spring'], null, 0], false],
+		'general cached' => ['/api/v1/unsplash/image/general?collections=abc', 'getRandomPhotoFromCollections', [['abc'], [], 'unsplash:general:' . md5('abc'), 86400], true],
+		'general fresh' => ['/api/v1/unsplash/image/general?collections=abc&fresh=1', 'getRandomPhotoFromCollections', [['abc'], [], null, 0], false],
+		'general explicitly cached' => ['/api/v1/unsplash/image/general?collections=abc&fresh=0', 'getRandomPhotoFromCollections', [['abc'], [], 'unsplash:general:' . md5('abc'), 86400], true],
+	]);
+
+	it('rejects invalid fresh values', function (string $endpoint) {
+		$this->getJson("/api/v1/unsplash/image/{$endpoint}?fresh=invalid")
+			->assertUnprocessable()
+			->assertJsonValidationErrors('fresh');
+	})->with(['seasonal', 'general']);
+
 	it('discovers additional collection environment variables when building configuration', function () {
 		$_ENV['UNSPLASH_COLLECTION_TEST_NEW'] = 'test-id';
 		$_ENV['UNSPLASH_COLLECTION_TEST_EMPTY'] = '';

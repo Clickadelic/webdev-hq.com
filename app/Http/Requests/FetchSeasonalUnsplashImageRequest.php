@@ -49,6 +49,7 @@ class FetchSeasonalUnsplashImageRequest extends FormRequest
     {
         return [
             'season' => ['nullable', 'string', Rule::enum(Season::class)],
+            'fresh' => ['sometimes', 'boolean'],
             'collection_id' => ['sometimes', 'string'],
             'collections' => ['sometimes'],
             'collection_ids' => ['sometimes', 'array'],

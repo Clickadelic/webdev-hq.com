@@ -99,7 +99,9 @@ class ImageController extends Controller
 			$cacheKey = $useCollections
 				? "unsplash:seasonal:{$season->value}:" . md5(implode(',', $collectionIds))
 				: "unsplash:seasonal:{$season->value}:random";
-			$ttlSeconds = 24 * 60 * 60; // 24 hours
+			$fresh = (bool) ($validated['fresh'] ?? false);
+			$cacheKey = $fresh ? null : $cacheKey;
+			$ttlSeconds = $fresh ? 0 : 24 * 60 * 60;
 
 			$image = $useCollections
 				? $unsplashImageService->getRandomPhotoFromCollections(
@@ -119,7 +121,7 @@ class ImageController extends Controller
 				'meta' => [
 					'season' => $season->value,
 					'collection_ids' => $collectionIds,
-					'cached' => true,
+					'cached' => ! $fresh,
 				],
 			]);
 		} catch (InvalidArgumentException $exception) {
@@ -172,7 +174,9 @@ class ImageController extends Controller
 
 			// Cache key for general images
 			$cacheKey = 'unsplash:general:' . md5(implode(',', $collectionIds));
-			$ttlSeconds = 24 * 60 * 60; // 24 hours
+			$fresh = (bool) ($validated['fresh'] ?? false);
+			$cacheKey = $fresh ? null : $cacheKey;
+			$ttlSeconds = $fresh ? 0 : 24 * 60 * 60;
 
 			$image = $unsplashImageService->getRandomPhotoFromCollections(
 				$collectionIds,
@@ -185,7 +189,7 @@ class ImageController extends Controller
 				'data' => $image,
 				'meta' => [
 					'collection_ids' => $collectionIds,
-					'cached' => true,
+					'cached' => ! $fresh,
 				],
 			]);
 		} catch (InvalidArgumentException $exception) {
